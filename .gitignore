@@ -22,3 +22,7 @@ __pycache__/
 Thumbs.db
 
 docs/*.build.html
+
+# 雪球 Cookie 与 Excel 临时锁文件
+.xueqiu_cookie
+~$*

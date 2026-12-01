@@ -1,0 +1,36 @@
+# 由 scripts/08_push_xueqiu.py 生成，日期 2026-11-30
+# 雪球组合权重为整数百分比，合计 100%，不含现金
+cube_symbol: ZH000000
+mode: replace
+comment: "2026-11-30 月末调仓"
+targets:
+  - { symbol: SH600161, weight: 4 }
+  - { symbol: SH600755, weight: 4 }
+  - { symbol: SH600757, weight: 4 }
+  - { symbol: SH601311, weight: 4 }
+  - { symbol: SZ002091, weight: 4 }
+  - { symbol: SZ002746, weight: 4 }
+  - { symbol: SH600211, weight: 4 }
+  - { symbol: SH600741, weight: 4 }
+  - { symbol: SH600587, weight: 4 }
+  - { symbol: SZ002004, weight: 4 }
+  - { symbol: SZ000028, weight: 4 }
+  - { symbol: SH600420, weight: 4 }
+  - { symbol: SZ000848, weight: 3 }
+  - { symbol: SZ002415, weight: 3 }
+  - { symbol: SH600422, weight: 3 }
+  - { symbol: SZ002108, weight: 3 }
+  - { symbol: SZ000012, weight: 3 }
+  - { symbol: SH600718, weight: 3 }
+  - { symbol: SZ002675, weight: 3 }
+  - { symbol: SZ300847, weight: 3 }
+  - { symbol: SZ000682, weight: 3 }
+  - { symbol: SH600970, weight: 3 }
+  - { symbol: SZ000423, weight: 3 }
+  - { symbol: SH600668, weight: 3 }
+  - { symbol: SH603393, weight: 3 }
+  - { symbol: SZ301087, weight: 3 }
+  - { symbol: SZ002372, weight: 3 }
+  - { symbol: SZ000501, weight: 3 }
+  - { symbol: SH603100, weight: 2 }
+  - { symbol: SZ002626, weight: 2 }
