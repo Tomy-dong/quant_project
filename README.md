@@ -2,11 +2,22 @@
 
 **English** | [中文](README.zh-CN.md) | [Changelog](CHANGELOG.md)
 
+## About
+
+Final project for **Quantitative Trading: Theory and Practice**, an elective in the Department of Mathematics, taken as an auditing student. Two-person team: I designed the strategy and wrote all the research and backtest code; my teammate produced the presentation materials.
+
+## TL;DR
+
+- Built a long-only A-share multi-factor strategy from 470 price-volume candidates: full-sample IC/ICIR screen down to 40 → Optimizer 1 fixes 4 factors → ICIR-weighted composite → IVar weights within Top 100, month-end rebalancing at 0.002 one-way cost.
+- 2020–2025 validation period: +89.46% cumulative, 11.24% annualized, Sharpe 0.543, max drawdown -26.43%, beating CSI 300 by 8.75pp and CSI 500 by 5.54pp.
+- **Honest conclusion:** FF3 alpha is -0.10% (p=0.967, not significant). The excess return is market and small-cap style beta — a small-cap style-enhanced β+ portfolio, not genuine stock-selection alpha.
+- 2020–2025 is a validation period, not out-of-sample, because K, TopN and the 40-factor screen all used it. The only untouched data is the pre-registered 2026 test: **−11.23% cumulative, −13.32% annualized, Sharpe −0.601, max drawdown −19.07%, versus CSI 300 at −12.58%, so excess is only +1.35pp; FF3 alpha +5.12% with p=0.368 (not significant).** Absolute return is negative, the excess sits inside the noise band, and the sample covers only 10 months.
+
 The strategy uses price-volume factors as its alpha source and runs a **long-only active** book that keeps benchmark beta and targets excess return over the CSI 300 (with the CSI 500 as a comparison benchmark). A market-neutral branch was fully evaluated but not adopted: hedging removes only about 16% of the variance, and a 4% annual basis consumes the remaining return (see docs/strategy.md section 14.4).
 
 This repository implements the data pipeline, factor tests, single-factor baseline, fixed/rolling multi-factor models, Optimizer 1's heuristic screening with λ shrinkage, and Optimizer 2's eight capital-allocation methods.
 
-> **2026-11 main strategy (Plan A): 470 factors → screened to 40 → Optimizer 1 (|ICIR|≥0.5, K=4 best) → fixed factor set → Optimizer 2 IVar → Top 100.** Validation period 2020–2025: cumulative +89.46%, annualized **11.24%**, Sharpe **0.543**, max drawdown **-26.43%** (much better than CSI 300 -39.9% / CSI 500 -37.0%), excess +8.75% vs CSI 300 and +5.54% vs CSI 500; FF3 alpha -0.10% (p=0.967, not significant, R²=0.916), so returns are explained mostly by market/size style. Drawdown and benchmark-beating targets are met; the 15% annualized target is not. The factor-count sweep shows K=4 is best and K>10 is worse; relaxing the "≤10 factors" constraint to a 40-factor XGBoost reaches 11.61% with deeper drawdown (Appendix, Section 15). Factor-count and holdings-count sensitivity is in Section 12.4; holdings are in `results/main_strategy/holdings_main.xlsx` (no heatmap).
+> **2026-11 main strategy (Plan A):** 470 factors → screened to 40 → Optimizer 1 (|ICIR|≥0.5, K=4 best) → fixed factor set → Optimizer 2 IVar → Top 100. FF3 R²=0.916 confirms the return is essentially market/size style, and the 15% annualized target is not met. The factor-count sweep shows K=4 is best and K>10 worse; relaxing the "≤10 factors" constraint to a 40-factor XGBoost reaches 11.61% with deeper drawdown (Appendix, Section 15). K/TopN sensitivity is in [docs/strategy.md 12.4](docs/strategy.md); holdings are in `results/main_strategy/holdings_main.xlsx` (no weight heatmap).
 
 ## Contents
 
@@ -185,11 +196,57 @@ After the test window ends, the following are reported with no post-hoc addition
 5. FF3 annualized alpha and p-value;
 6. Annualized one-way turnover.
 
-### Results
+### Results (backfilled 2026-12-01)
 
-**Status: rules committed; awaiting 2026 data.**
+Test window: entry 2026-01-30 → 2026-11-30, 10 months (the 2026 year-end rebalance falls after the data cut-off, so December is excluded).
 
-(The six metrics above will be filled in after the run. 2026 covers only about eleven months, so the sample is very short and any conclusion is stated as a *preliminary test*, not as final evidence on strategy efficacy.)
+| Metric | 2026 pure out-of-sample | 2020–2025 validation (reference) |
+| --- | --- | --- |
+| Cumulative return | **−11.23%** | +89.46% |
+| Annualized return | **−13.32%** | +11.24% |
+| Annualized volatility | 20.47% | — |
+| Sharpe ratio | **−0.601** | 0.543 |
+| Maximum drawdown | **−19.07%** (within the <40% target) | −26.43% |
+| Excess vs CSI 300 | **+1.35pp** (index −12.58%) | +8.75% |
+| Excess vs CSI 500 | **+10.25pp** (index −21.48%) | +5.54% |
+| FF3 annualized alpha | **+5.12%, p=0.368 (not significant)** | −0.10%, p=0.967 |
+| FF3 loadings | MKT 1.46 / SMB 0.48 / HML 0.63, R²=0.960 | — |
+| Annualized one-way turnover | 10.81× | 10.68× |
+
+**Conclusion (preliminary, not final evidence on strategy efficacy):**
+
+1. **The absolute return is negative.** Cumulative −11.23%, annualized −13.32%; the 15% annualized target is missed, and the result is far below the validation period.
+2. **Relative return is positive but very small.** CSI 300 returned −12.58% and CSI 500 −21.48% over the same window, so the strategy lost 1.35 / 10.25 percentage points less. With only 10 months and 11 observations, this excess lies inside the noise band and is not evidence of stock-selection skill.
+3. **FF3 alpha is positive but insignificant** (+5.12%, p=0.368). Loadings of MKT 1.46, SMB 0.48 and HML 0.63 with R²=0.960 mean returns are still explained mainly by market, size and value style — consistent with the validation-period finding of a style β+ portfolio without significant alpha.
+4. **The sample is extremely short.** Ten months cannot establish long-run efficacy and cannot overturn the 2020–2025 results; this section offers one observation uncontaminated by parameter tuning.
+
+**Why 2026 was negative (same-window attribution):**
+
+- **Broad market decline**: CSI 300 −12.58%, CSI 500 −21.48%, equal-weighted all-A-share −16.21%; CSI 300 fell in 4 of 10 months and the equal-weighted market in 6 of 10.
+- **Individual stocks fell far more than the index**: the sum of monthly cross-sectional median returns is about −34.7%. The index fell less only because mega-cap weights held up. This is a "mega-caps hold the index, small caps sell off" structure.
+- **Small-cap headwind**: SMB returned −7.29% over the year and small caps beat large caps in only 4 of 11 months. The strategy's small-cap exposure (SMB loading 0.48) took a direct hit.
+- **Value tailwind**: HML returned +11.09% and value beat growth decisively. The strategy's value loading (0.63) offset part of the loss: in 2026-07 and 2026-10 value returned +32.1% / +15.8% while the strategy returned +6.22% / −3.84%, versus CSI 500 at −17.02% / −15.72%.
+- Overall, the loss came mainly from a broad sell-off compounded by a small-cap headwind. Value exposure and diversification reduced the damage but not enough to turn the return positive.
+
+Monthly returns and style factors (returns are realised at month end, net of the 0.002 one-way cost):
+
+| Month | Strategy | CSI 300 | CSI 500 | Excess vs CSI 300 | SMB | HML |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2026-02 | +1.44% | +0.09% | +3.44% | +1.35pp | +3.13% | −1.57% |
+| 2026-03 | −9.55% | −5.53% | −12.02% | −4.02pp | −4.15% | +6.82% |
+| 2026-04 | +3.58% | +8.03% | +9.61% | −4.45pp | −1.27% | −9.35% |
+| 2026-05 | −5.19% | +1.76% | +0.12% | −6.96pp | −2.73% | −8.92% |
+| 2026-06 | −8.89% | +1.78% | +8.04% | −10.67pp | −7.03% | −14.11% |
+| 2026-07 | +6.22% | −7.86% | −17.02% | +14.07pp | −2.68% | +32.06% |
+| 2026-08 | +7.53% | +0.80% | +6.11% | +6.73pp | +7.14% | −6.34% |
+| 2026-09 | −1.58% | −5.78% | −6.50% | +4.20pp | +3.52% | +6.00% |
+| 2026-10 | −3.84% | −8.54% | −15.72% | +4.70pp | −4.00% | +15.75% |
+| 2026-11 | +0.04% | +3.23% | +4.89% | −3.19pp | −2.58% | −6.58% |
+| **Cumulative** | **−11.23%** | **−12.58%** | **−21.48%** | **+1.35pp** | **−7.29%** | **+11.09%** |
+
+Three readings stand out. First, three of the five outperforming months (07, 09, 10) coincide with strongly positive HML, while four of the six HML-negative months (04, 05, 06, 11) underperform — relative performance is driven mainly by the value style rather than stock selection. Second, value returned +32.1% / +15.8% in 07 and 10, and the strategy beat the CSI 300 by 14.1pp / 4.7pp and the CSI 500 by 23.2pp / 11.9pp in those months. Third, when HML fell 14.1% in June the strategy lost 8.89%, its worst month of the year.
+
+**Data caveat:** 2026 `total_mv` is extrapolated using the 2025-12-31 share count and is used only for the FF3 attribution in this section, never for stock selection; `circ_mv` is derived as turnover value / turnover rate, with a 0.9995 correlation to the archived series and roughly 0.7% systematic bias. Stock selection uses a float market cap computed inside the strategy (`vol / turnover × close`) and does not depend on either approximation.
 
 ## Project Structure
 
@@ -330,5 +387,5 @@ The full design is available in [English](docs/strategy.en.md) and [Chinese](doc
 - [x] Fee sensitivity, market-impact and strategy-capacity analysis
 - [x] Appendix for 40-factor XGBoost, raw/rank labels and stock-level risk weights
 - [x] Seven-sins, drawdown and market-neutral audits; neutral version not adopted
-- [ ] 2026 pure out-of-sample test (rules pre-registered; awaiting data)
+- [x] 2026 pure out-of-sample test (run and backfilled: −11.23% cumulative, +1.35pp vs CSI 300, alpha insignificant)
 - [ ] Xueqiu paper-trading tracking
