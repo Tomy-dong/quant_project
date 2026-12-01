@@ -26,6 +26,7 @@ Cookie 读取顺序：环境变量 XUEQIU_COOKIE > 仓库根目录 .xueqiu_cooki
     results/xueqiu/xueqiu_target_YYYY-MM-DD.yaml   目标权重清单（可直接人工录入）
 """
 import argparse
+import concurrent.futures
 import json
 import math
 import os
@@ -219,6 +220,14 @@ def build_holdings(use, cube, cookie):
     syms = [xq_symbol(c) for c in use["股票代码"]]
     prev = fetch_prev(cube, cookie)
     quotes = fetch_quotes(syms, cookie)
+    # 新加的股票要用检索接口补 stock_id / 行业字段，该接口单次约 20 秒，并发拉取
+    new_syms = [s for s in syms if s not in prev]
+    searched = {}
+    if new_syms:
+        print(f"查询 {len(new_syms)} 只新股票的雪球基础信息（并发，约 1 分钟）...")
+        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+            for sym, info in zip(new_syms, pool.map(lambda s: search_stock(s, cookie), new_syms)):
+                searched[sym] = info
     holdings = []
     for sym, (_, row) in zip(syms, use.iterrows()):
         w = int(row["权重_整数"])
@@ -249,7 +258,7 @@ def build_holdings(use, cube, cookie):
                 "flag": 1,
             })
         else:                                     # 首次添加：检索接口补齐行业字段
-            s = search_stock(sym, cookie)
+            s = searched[sym]
             name = q.get("name") or s.get("name")
             holdings.append({
                 "chg": chg,
