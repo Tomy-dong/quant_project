@@ -6,7 +6,7 @@ The strategy uses price-volume factors as its alpha source and runs a **long-onl
 
 This repository implements the data pipeline, factor tests, single-factor baseline, fixed/rolling multi-factor models, Optimizer 1's heuristic screening with λ shrinkage, and Optimizer 2's eight capital-allocation methods.
 
-> **2026-11 main strategy (Plan A): 470 factors → screened to 40 → Optimizer 1 (|ICIR|≥0.5, K=4 best) → fixed factor set → Optimizer 2 IVar → Top 100.** Out-of-sample 2020–2025: cumulative +89.46%, annualized **11.24%**, Sharpe **0.543**, max drawdown **-26.43%** (much better than CSI 300 -39.9% / CSI 500 -37.0%), excess +8.75% vs CSI 300 and +5.54% vs CSI 500; FF3 alpha -0.10% (p=0.967, not significant, R²=0.916), so returns are explained mostly by market/size style. Drawdown and benchmark-beating targets are met; the 15% annualized target is not. The factor-count sweep shows K=4 is best and K>10 is worse; relaxing the "≤10 factors" constraint to a 40-factor XGBoost reaches 11.61% with deeper drawdown (Appendix, Section 15). Factor-count and holdings-count sensitivity is in Section 12.4; holdings are in `results/main_strategy/holdings_main.xlsx` (no heatmap).
+> **2026-11 main strategy (Plan A): 470 factors → screened to 40 → Optimizer 1 (|ICIR|≥0.5, K=4 best) → fixed factor set → Optimizer 2 IVar → Top 100.** Validation period 2020–2025: cumulative +89.46%, annualized **11.24%**, Sharpe **0.543**, max drawdown **-26.43%** (much better than CSI 300 -39.9% / CSI 500 -37.0%), excess +8.75% vs CSI 300 and +5.54% vs CSI 500; FF3 alpha -0.10% (p=0.967, not significant, R²=0.916), so returns are explained mostly by market/size style. Drawdown and benchmark-beating targets are met; the 15% annualized target is not. The factor-count sweep shows K=4 is best and K>10 is worse; relaxing the "≤10 factors" constraint to a 40-factor XGBoost reaches 11.61% with deeper drawdown (Appendix, Section 15). Factor-count and holdings-count sensitivity is in Section 12.4; holdings are in `results/main_strategy/holdings_main.xlsx` (no heatmap).
 
 ## Contents
 
@@ -16,6 +16,7 @@ This repository implements the data pipeline, factor tests, single-factor baseli
 - [Quick Start](#quick-start)
 - [Data Notes](#data-notes)
 - [Strategy Highlights](#strategy-highlights)
+- [2026 Pure Out-of-Sample Test (Pre-registered)](#2026-pure-out-of-sample-test-pre-registered)
 - [Known Limitations](#known-limitations)
 - [Progress](#progress)
 
@@ -23,9 +24,11 @@ This repository implements the data pipeline, factor tests, single-factor baseli
 
 > **Current main strategy: fixed K=4 + ICIR factor weights + IVar stock weights + Top 100.** This section presents only the final configuration and its direct controls. Earlier 38-factor, Top 10, S7, WorldQuant-only Top 30 and similar results are historical experiments, not current performance.
 
-Common backtest conventions: factors are selected on 2015–2019 and then frozen; the out-of-sample window is 2020-01-23 to 2025-12-31 (72 periods). Rebalancing is monthly, transaction cost is 0.002 one-way, positions are long-only, and every strategy uses the same tradable universe. CSI 300 and CSI 500 are both comparison benchmarks. See [`results/main_strategy/final_compare.csv`](results/main_strategy/final_compare.csv) for full metrics and [`results/main_strategy/holdings_main.xlsx`](results/main_strategy/holdings_main.xlsx) for monthly holdings.
+Common backtest conventions: factors are selected on 2015–2019 and then frozen; 2020-01-23 to 2025-12-31 is the **validation period**, covering 72 periods. Rebalancing is monthly, transaction cost is 0.002 one-way, positions are long-only, and every strategy uses the same tradable universe. CSI 300 and CSI 500 are both comparison benchmarks. See [`results/main_strategy/final_compare.csv`](results/main_strategy/final_compare.csv) for full metrics and [`results/main_strategy/holdings_main.xlsx`](results/main_strategy/holdings_main.xlsx) for monthly holdings.
 
-### Main Strategy Performance (Out-of-Sample, 2020–2025)
+> **Why "validation period" rather than "out-of-sample":** the factor count K, the holdings count TopN and several penalty parameters were chosen by comparing results on this same window, and the initial screen of 40 candidates used full-sample IC. The data therefore participated in model selection and is not a pure out-of-sample test. The only pure out-of-sample evidence is the [2026 test](#2026-pure-out-of-sample-test-pre-registered).
+
+### Main Strategy Performance (Validation Period, 2020–2025)
 
 | Portfolio | Cumulative | Annualized | Annualized vol | Sharpe | Max drawdown | Excess vs CSI 300 | Excess vs CSI 500 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -36,13 +39,13 @@ Common backtest conventions: factors are selected on 2015–2019 and then frozen
 
 ![Combined NAV and drawdown panels for the Top-100 main strategy and Top-30 XGBoost appendix](results/main_strategy/main_vs_xgb_top30_en.png)
 
-> **How to read the panels:** the left column shows the **fixed K=4 + ICIR + IVar Top 100 main strategy**, CSI 300 and CSI 500 from the result table; the right column shows the **40-factor XGBoost + Top 30 appendix** under four stock-weighting methods. Both use the 2020–2025 out-of-sample window and a 0.002 one-way fee, but factor composition and holdings counts differ, so this is not a single-variable ablation of one model. See `nav_compare.png` and `drawdown.png` for the separate fixed/rolling control.
+> **How to read the panels:** the left column shows the **fixed K=4 + ICIR + IVar Top 100 main strategy**, CSI 300 and CSI 500 from the result table; the right column shows the **40-factor XGBoost + Top 30 appendix** under four stock-weighting methods. Both use the 2020–2025 validation window and a 0.002 one-way fee, but factor composition and holdings counts differ, so this is not a single-variable ablation of one model. See `nav_compare.png` and `drawdown.png` for the separate fixed/rolling control.
 
 The fixed factor set beats annual rolling reselection on return, Sharpe and drawdown, suggesting that frequent reselection tends to chase decayed signals. The main strategy beats both benchmarks with a smaller drawdown, but **does not reach the 15% annualized-return target**.
 
 ### The Four Selected Factors
 
-The candidate pool contains 470 factors from Alpha191, Alpha158, Alpha101 and the Tsinghua price-volume library. The full-sample screen requires |mean IC|≥0.05 and |ICIR|≥0.5, leaving 40 factors. Optimizer 1 then uses training-window gates, collinearity constraints and the K sensitivity test to select four. The table reports raw out-of-sample RankIC; negative-IC factors are sign-reversed during composition, so a negative value does not make them unusable.
+The candidate pool contains 470 factors from Alpha191, Alpha158, Alpha101 and the Tsinghua price-volume library. The full-sample screen requires |mean IC|≥0.05 and |ICIR|≥0.5, leaving 40 factors. Optimizer 1 then uses training-window gates, collinearity constraints and the K sensitivity test to select four. The table reports raw validation-period RankIC; negative-IC factors are sign-reversed during composition, so a negative value does not make them unusable.
 
 | Factor | Type | Mean RankIC | ICIR | Composition sign |
 | --- | --- | ---: | ---: | ---: |
@@ -147,6 +150,46 @@ python baseline/xgb_riskweight.py
 # Build the combined figure from saved monthly returns without rerunning backtests
 python baseline/plot_main_xgb_compare.py
 ```
+
+## 2026 Pure Out-of-Sample Test (Pre-registered)
+
+> This section follows **rules first, results after**: the rules below are committed to the repository before the 2026 data is downloaded, so the commit timestamp proves the configuration was fixed in advance. The test then runs the frozen configuration once, with no parameter changes, and every result — good or bad — is reported back here.
+
+### Why this section exists
+
+2020–2025 is a validation period, not out-of-sample: K, TopN and several penalty parameters were chosen by comparing results on that window, and the initial 40-factor screen used full-sample IC. The 2026 data was obtained only after all selection decisions were complete, so it is the only data never used for tuning.
+
+### Frozen rules (not modified after this commit)
+
+| Item | Value |
+| --- | --- |
+| Factor set | Four fixed factors: `a101_040`, `a101_088`, `alpha_097`, `a158_cord20` |
+| Factor composition | ICIR weights; negative-IC factors sign-reversed before compositing |
+| Stock weights | IVar inverse-variance weights, normalized within Top 100 |
+| Holdings | Top 100 |
+| Rebalancing | Month-end |
+| Transaction cost | 0.002 one-way |
+| Direction | Long only |
+| Universe | Excludes ST and suspended names, listings younger than 120 trading days, and stocks with 60-day ADV below the cross-sectional 20th percentile |
+| Factor pipeline | MAD winsorization → industry demeaning → Z-score |
+| Training window | Fixed five years (2015–2019); no rolling reselection |
+
+### Pre-declared metrics
+
+After the test window ends, the following are reported with no post-hoc additions or removals:
+
+1. Cumulative and annualized return;
+2. Annualized volatility and Sharpe ratio;
+3. Maximum drawdown;
+4. Excess return vs CSI 300 and CSI 500;
+5. FF3 annualized alpha and p-value;
+6. Annualized one-way turnover.
+
+### Results
+
+**Status: rules committed; awaiting 2026 data.**
+
+(The six metrics above will be filled in after the run. 2026 covers only about eleven months, so the sample is very short and any conclusion is stated as a *preliminary test*, not as final evidence on strategy efficacy.)
 
 ## Project Structure
 
@@ -261,7 +304,7 @@ The full design is available in [English](docs/strategy.en.md) and [Chinese](doc
 - All 470 candidates use the same MAD winsorization, industry demeaning and Z-score pipeline; 40 pass the initial screen and four are fixed in the main strategy, with identical factor versions for testing and composition;
 - Optimizer 1 combines |ICIR| gates, long-side tests, collinearity constraints and λ=0.3 shrinkage; the main strategy freezes its factors, while annual rolling reselection is only a control;
 - Optimizer 2 implements all eight long-only allocation methods; the current strategy uses normalized IVar weights within Top 100;
-- Rebalancing is monthly and the out-of-sample window is 2020–2025; turnover uses drifted weights, and the 0.002 one-way fee is deducted only at the NAV stage;
+- Rebalancing is monthly and the validation period is 2020–2025; turnover uses drifted weights, and the 0.002 one-way fee is deducted only at the NAV stage;
 - Outputs include NAV, drawdown, IC, K/TopN sensitivity, FF3, actual-holdings attribution, capacity charts and monthly Excel holdings; no holdings-weight heatmap is generated.
 
 ## Known Limitations
@@ -272,6 +315,7 @@ The full design is available in [English](docs/strategy.en.md) and [Chinese](doc
 4. Share counts are quarterly snapshots, so market cap cannot be computed exactly by day.
 5. Baostock does not cover the Beijing Stock Exchange; "all A-shares" here means Shanghai + Shenzhen.
 6. Limited capacity: the main strategy turns over 22.2x per year (one-way); under a square-root impact model, robust capacity is about RMB 100–300 million (see [docs/strategy.md section 11.5](docs/strategy.md)).
+7. **The 2020–2025 results may be optimistic.** Many configurations were tried during the research — the 38-factor baseline, the S7 rolling portfolio, 40-factor XGBoost, several K and TopN values, and multiple penalty and fee assumptions — and all of those comparisons were made on 2020–2025. The initial screen also used full-sample IC. That window is therefore a validation period rather than a pure out-of-sample test, and it carries selection bias. The only untouched data is 2026 (see the [2026 pure out-of-sample test](#2026-pure-out-of-sample-test-pre-registered)).
 
 ## Progress
 
@@ -279,11 +323,12 @@ The full design is available in [English](docs/strategy.en.md) and [Chinese](doc
 - [x] 470 candidates from four factor libraries, with 40 passing the IC/ICIR initial screen
 - [x] Optimizer 1 gates, collinearity control and λ shrinkage; all eight Optimizer 2 weighting methods
 - [x] Current main strategy: fixed K=4 + ICIR + IVar + Top 100, with monthly Excel holdings
-- [x] Out-of-sample sensitivity tests for factor count K and holdings count TopN
+- [x] Validation-period sensitivity tests for factor count K and holdings count TopN
 - [x] Matched fixed-versus-rolling and CSI 300/CSI 500 comparisons
 - [x] FF3 attribution and significance tests, identifying the strategy as a style-enhanced β+ portfolio
 - [x] Four-factor contribution and exposure attribution from actual holdings
 - [x] Fee sensitivity, market-impact and strategy-capacity analysis
 - [x] Appendix for 40-factor XGBoost, raw/rank labels and stock-level risk weights
 - [x] Seven-sins, drawdown and market-neutral audits; neutral version not adopted
+- [ ] 2026 pure out-of-sample test (rules pre-registered; awaiting data)
 - [ ] Xueqiu paper-trading tracking
