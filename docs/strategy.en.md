@@ -11,7 +11,7 @@ The two branches differ only in portfolio construction and hedging, not in their
 
 The repository currently implements the active-management branch's data pipeline, factor tests, single-factor baseline, rolling multi-factor model (annual factor rotation + monthly stock rotation), Optimizer 1's full heuristic screening with λ weight shrinkage, and Optimizer 2's eight capital-allocation methods. The market-neutral branch was evaluated but not adopted as the main strategy: hedging removes only about 16% of the variance, and a 4% annual basis consumes the remaining return (see 12.2).
 
-> **2026-11 main strategy (Plan A): 470 factors → 40 after screening → Optimizer 1 (|ICIR|≥0.5, K=4 best) → fixed factor set → Optimizer 2 IVar → Top 100.** Out-of-sample 2020–2025: cumulative +89.46%, annualized **11.24%**, Sharpe **0.543**, max drawdown **-26.43%** (vs CSI 300 -39.9% / CSI 500 -37.0%), excess +8.75% vs CSI 300 and +5.54% vs CSI 500; FF3 alpha -0.10% (p=0.967, not significant, R²=0.916), so returns are explained mostly by market/size style. Drawdown control and benchmark beating are met, but neither the 15% annualized target nor a significant alpha is. The factor-count sweep shows K=4 is best and K>10 is worse; a 40-factor XGBoost model reaches 11.61% but violates the ≤10-factor constraint, so it is kept as an appendix (Section 15 of the Chinese document). Factor-count and holdings-count sensitivity is documented in Section 12.4. This English document keeps the historical record below.
+> **2026-11 main strategy (Plan A): 470 factors → 40 after screening → Optimizer 1 (|ICIR|≥0.5, K=4 best) → fixed factor set → Optimizer 2 IVar → Top 100.** Validation period 2020–2025: cumulative +89.46%, annualized **11.24%**, Sharpe **0.543**, max drawdown **-26.43%** (vs CSI 300 -39.9% / CSI 500 -37.0%), excess +8.75% vs CSI 300 and +5.54% vs CSI 500; FF3 alpha -0.10% (p=0.967, not significant, R²=0.916), so returns are explained mostly by market/size style. Drawdown control and benchmark beating are met, but neither the 15% annualized target nor a significant alpha is. The factor-count sweep shows K=4 is best and K>10 is worse; a 40-factor XGBoost model reaches 11.61% but violates the ≤10-factor constraint, so it is kept as an appendix (Section 15 of the Chinese document). Factor-count and holdings-count sensitivity is documented in Section 12.4. This English document keeps the historical record below.
 
 The strategy factors use only back-adjusted OHLCV, turnover rates, and trading value; the FF3 comparison additionally uses PB and total market cap, but only for performance attribution and never for stock selection. Factors can therefore be recomputed at each month-end using market data known at that time, with no look-ahead problem caused by financial-report disclosure lags.
 
@@ -22,13 +22,15 @@ Core settings:
 | Stock universe | Shanghai and Shenzhen A-shares (excluding the Beijing Stock Exchange) |
 | Backtest period | 2015-01-01 ~ 2025-12-31 |
 | Training window | 5 years, rolled annually |
-| Out-of-sample period | 2020-2025, 6 years in total |
+| Validation period | 2020-2025, 6 years in total |
 | Factor rotation frequency | Annual, on the first rebalancing date of each year |
 | Stock rotation / rebalancing frequency | Monthly, on the last trading day of each month |
 | Benchmark | CSI 300 (sh.000300, primary); CSI 500 (sh.000905, comparison) |
 | Transaction cost | 0.002 one-way |
 | Position direction | Long-only |
 | Number of holdings per period | Main configuration: 100 stocks (2026-11 Plan A, see Section 12.4); historical comparisons: Top 10 / 30 / 50 |
+
+> **Terminology:** 2020–2025 is called the **validation period** in this document, not an out-of-sample window. The factor count K, the holdings count TopN, several penalty parameters and the initial 40-factor screen all used this period, so it participated in model selection. The only untouched data is the pre-registered 2026 test in the repository README.
 
 The development sequence is to complete the single-factor baseline first, then add multi-factor combination, factor selection, and capital-allocation optimization. Each step is compared with the preceding step in the same environment and retained only after its incremental contribution is confirmed. Single-factor baseline results are available in `results/baseline/`.
 
@@ -143,7 +145,7 @@ The window rules are fixed as follows:
 2. Windows are not extrapolated when data are insufficient: a factor value is produced only from the earliest month permitted by `min_periods`, and the corresponding return must also be available. Missing values are directly set to `NaN` and excluded from cross-sectional ranking for that period, preventing factors with incomplete windows from entering stock selection;
 3. Window length is part of a factor's definition. Annual factor rotation changes only “which factors to use and their weights,” not the lookback length of individual factors; otherwise, cross-year comparisons would lose meaning.
 
-Because the longest long-end factors require 32 months and `HAlpha` requires 12 months, 2015 data are used mainly to warm up the factors. Accordingly, the training window starts in 2015 and the out-of-sample period starts in 2020.
+Because the longest long-end factors require 32 months and `HAlpha` requires 12 months, 2015 data are used mainly to warm up the factors. Accordingly, the training window starts in 2015 and the validation period starts in 2020.
 
 ### 3.2 Implemented Factors
 
@@ -307,7 +309,7 @@ The target version of Optimizer 1 searches factor sets subject to the following 
 3. Exposures to style, size, and other factors must not exceed upper limits (Active Management V1 has no industry exposure constraint);
 4. Pairwise factor correlations must not exceed a threshold; among collinear factors, only the one with higher ICIR is retained.
 
-Specific values for constraints and penalty terms are determined by “using data-driven initial values and out-of-sample sensitivity analysis for final values”:
+Specific values for constraints and penalty terms are determined by “using data-driven initial values and validation-period sensitivity analysis for final values”:
 
 | Constraint / parameter | Recommended value | Basis |
 | --- | --- | --- |
@@ -316,13 +318,13 @@ Specific values for constraints and penalty terms are determined by “using dat
 | Pairwise correlation cap max_{i<j} ρ_{ij} | 0.7 | Common practice in the literature: ρ>0.7 indicates high collinearity and >0.8 severe collinearity |
 | Style / size exposure cap | \|β\|≤0.30 after neutralization | Monthly cross-sectional regression; the slope is the standardized exposure. With ~3000 stocks per cross-section the t-stat is almost always significant, so the economic magnitude β is binding and t is reported for diagnostics only |
 | Predictive-power and stability weights α,β | 1, 1 | Standardize the two terms to comparable scales first |
-| Collinearity / count / reversal penalties γ,δ,η | Start at 0.1–0.5 | Enable one at a time and use out-of-sample performance to assess marginal contributions |
+| Collinearity / count / reversal penalties γ,δ,η | Start at 0.1–0.5 | Enable one at a time and use validation-period performance to assess marginal contributions |
 
 The values follow three principles:
 
 1. **Distributional thresholds use candidate-pool statistics**: the volatility cap is a candidate-pool percentile rather than an arbitrary value;
 2. **Structural thresholds follow common practice in the literature**: collinearity at 0.7 and exposure at | t|<2 are commonly used standards;
-3. **Final values rely on out-of-sample sensitivity analysis**: compare out-of-sample Sharpe ratios and maximum drawdowns, and choose the midpoint of a stable region rather than the best-performing point, avoiding overfitted spikes. The target grid is:
+3. **Final values rely on validation-period sensitivity analysis**: compare validation-period Sharpe ratios and maximum drawdowns, and choose the midpoint of a stable region rather than the best-performing point, avoiding overfitted spikes. The target grid is:
 
 $$
 K_{\mathrm{target}}\in\{5,10,15,20\},
@@ -433,7 +435,7 @@ If factor weights are instead fitted directly by cross-sectional regression in t
 
 Factor sets and weights are updated on an annual rolling basis, with a 5-year training window and a 1-year step:
 
-| Training window | Out of sample |
+| Training window | Validation period |
 | --- | --- |
 | 2015–2019 | 2020 |
 | 2016–2020 | 2021 |
@@ -460,7 +462,7 @@ The specific rules are:
 3. Within a year, therefore, “only stocks change, not factors”; both factors and stocks change only at the cross-year transition point;
 4. The transition point uses only data before the transition date, and the test year does not participate in factor selection, consistent with Section 4.8.
 
-Taking the two out-of-sample years 2020 and 2021 as examples:
+Taking the two validation-period years 2020 and 2021 as examples:
 
 | Time point | Factor set and weights | Stock selection and rebalancing |
 | --- | --- | --- |
@@ -476,11 +478,11 @@ Current implementation status: both frequency layers have been implemented. The 
 
 - Annual retraining: 6 folds (2015–2019→2020, 2016–2020→2021 … 2020–2024→2025). Each fold estimates ICIR using only RankIC within the training window, screens at |ICIR|≥0.2, applies an upper limit of 20 and a lower limit of 3 factors, normalizes |ICIR| for weights, and takes the sign of mean IC for direction. Each fold selects 20 factors, with different factor sets and weights each year; see `factor_selection.csv`;
 - Monthly stock rotation: at each month-end, recalculate S_i using the factor set and weights determined for that year, rerank, and hold the top 10 stocks at equal weights;
-- Out-of-sample 72 periods (2020-01-23 ~ 2025-12-31): cumulative return -6.40%, annualized return -1.11%, annualized volatility 26.38%, Sharpe ratio -0.042, maximum drawdown -41.31%, and annualized turnover 10.68x; over the same period, the CSI 300 returned +15.64% cumulatively, with a Sharpe ratio of 0.134 and maximum drawdown of -39.92% (CSI 500: +38.82% / 0.273 / -36.96%);
-- The baseline script `price_volume_baseline.py` retains one-time full-sample factor selection as a static control group. After adding capacity constraints (bottom 20% ADV percentile and at least 120 trading days since listing) and unifying testing and combination on the same neutralized factors, the baseline over the full period (2015–2025) has cumulative return -28.62%, annualized return -3.04%, Sharpe ratio -0.090, and maximum drawdown -70.58%, underperforming the benchmark's +32.54% over the same period. The rolling version covers only out-of-sample 2020–2025; because these periods differ, their numerical results cannot be compared directly.
+- Validation period, 72 periods (2020-01-23 ~ 2025-12-31): cumulative return -6.40%, annualized return -1.11%, annualized volatility 26.38%, Sharpe ratio -0.042, maximum drawdown -41.31%, and annualized turnover 10.68x; over the same period, the CSI 300 returned +15.64% cumulatively, with a Sharpe ratio of 0.134 and maximum drawdown of -39.92% (CSI 500: +38.82% / 0.273 / -36.96%);
+- The baseline script `price_volume_baseline.py` retains one-time full-sample factor selection as a static control group. After adding capacity constraints (bottom 20% ADV percentile and at least 120 trading days since listing) and unifying testing and combination on the same neutralized factors, the baseline over the full period (2015–2025) has cumulative return -28.62%, annualized return -3.04%, Sharpe ratio -0.090, and maximum drawdown -70.58%, underperforming the benchmark's +32.54% over the same period. The rolling version covers only the validation period 2020–2025; because these periods differ, their numerical results cannot be compared directly.
 - Optimizer 1 (`optimizer1_heuristic.py`) also uses annual factor rotation and monthly stock rotation; only the factor layer differs: each year it applies the gates in the training window, minimizes the Section 4.3 loss via heuristic search, and shrinks weights toward equal weights with λ=0.3. Monthly holdings are exported to `holdings.csv` (rebalance date / stock code / weight), `holdings_wide.csv` (one row per month) and `holdings.xlsx` under `results/optimizer1/top10|top50|top100/`.
 
-### 4.10 Optimizer 1 Out-of-Sample Results (2020–2025)
+### 4.10 Optimizer 1 Validation-Period Results (2020–2025)
 
 Main configuration λ=0.3, equal-weighted Top N, one-way cost 0.002:
 
@@ -500,7 +502,7 @@ Top100 weight sensitivity (same factor subsets, only the weighting scheme change
 | Long-side t weights | +38.48% | 5.63% | 0.228 | -44.54% |
 | S7 comparison | +50.10% | 7.08% | 0.311 | -40.53% |
 
-Conclusion: after adding strict gates, collinearity constraints, the count penalty and λ shrinkage, Optimizer 1 still does not beat S7 out of sample. The main reason is that fewer than 3 factors passed all gates in the 2024 and 2025 training windows, triggering the fallback; the strict gates also remove some factors with strong long-side performance. The sensitivity results show that λ=0.2 (+45.90%) beats λ=0.3 and λ=0.5, implying that milder shrinkage is more suitable for the current factor pool; long-side t weights are the weakest (+38.48%), because the degraded-year subsets already have low long-side t and reweighting by long-side t cannot restore the signal.
+Conclusion: after adding strict gates, collinearity constraints, the count penalty and λ shrinkage, Optimizer 1 still does not beat S7 in the validation period. The main reason is that fewer than 3 factors passed all gates in the 2024 and 2025 training windows, triggering the fallback; the strict gates also remove some factors with strong long-side performance. The sensitivity results show that λ=0.2 (+45.90%) beats λ=0.3 and λ=0.5, implying that milder shrinkage is more suitable for the current factor pool; long-side t weights are the weakest (+38.48%), because the degraded-year subsets already have low long-side t and reweighting by long-side t cannot restore the signal.
 
 ## 5. Portfolio Construction
 
@@ -516,11 +518,11 @@ Monthly rebalancing rotates stocks only, not factors: the factor set and weights
 2. Sort by S_i from high to low and select the top N stocks as the current holdings list;
 3. Output the N stock codes and pass them to Optimizer 2 for weights; equal weights (EW) are retained as the baseline method.
 
-**Top N refers to the number of holdings, not the number of factors or the rolling-window length.** The baseline uses N=10; the full-sample scan compares N=10 / 20 / 50 / 100, and the S7 rolling out-of-sample test compares N=10 / 50 / 100. A smaller N makes the portfolio more concentrated and increases single-stock impact; a larger N provides more diversification but dilutes marginal signals.
+**Top N refers to the number of holdings, not the number of factors or the rolling-window length.** The baseline uses N=10; the full-sample scan compares N=10 / 20 / 50 / 100, and the S7 rolling validation-period test compares N=10 / 50 / 100. A smaller N makes the portfolio more concentrated and increases single-stock impact; a larger N provides more diversification but dilutes marginal signals.
 
 ### 5.2 Optimizer 2: Capital Weight Allocation (How Much to Allocate to Each Stock)
 
-Optimizer 2 optimizes **the weights of selected stocks**, answering “how much capital to allocate to each of the N stocks.” Within the fixed list provided by stock selection, the eight weight-allocation methods from the course notes generate individual stock weights separately, compared under the same training window, covariance matrix, and out-of-sample period. It is implemented in `baseline/optimizer2_weights.py`, with outputs under `results/optimizer2/`; the list is read directly from Optimizer 1's `composite_factor.csv` so that the specification matches its backtest.
+Optimizer 2 optimizes **the weights of selected stocks**, answering “how much capital to allocate to each of the N stocks.” Within the fixed list provided by stock selection, the eight weight-allocation methods from the course notes generate individual stock weights separately, compared under the same training window, covariance matrix, and validation period. It is implemented in `baseline/optimizer2_weights.py`, with outputs under `results/optimizer2/`; the list is read directly from Optimizer 1's `composite_factor.csv` so that the specification matches its backtest.
 
 #### Inputs and Constraints
 
@@ -551,7 +553,7 @@ After solving, normalize w = x / 1^ x. Constrained methods (GMVP, MDP, MDCP, RB)
 
 #### Selection Criteria and V1 Conventions
 
-The selection criterion is fixed before reviewing results: over the same out-of-sample period, the method with the **highest terminal net asset value and the lowest maximum drawdown** wins.
+The selection criterion is fixed before reviewing results: over the same validation period, the method with the **highest terminal net asset value and the lowest maximum drawdown** wins.
 
 Implementation details (V1):
 
@@ -560,9 +562,9 @@ Implementation details (V1):
 - The single-stock cap is 2/N: 20% for Top10, 4% / 2% for Top50 / Top100, consistent with “no more than twice the equal weight”;
 - All methods share the same Σ and the same list; only the weight-generation function changes, so the stock-selection, backtest, and attribution interfaces stay unchanged.
 
-Out-of-sample comparison results are in Section 5.3.
+Validation-period comparison results are in Section 5.3.
 
-### 5.3 Optimizer 2 Out-of-Sample Results (2020–2025)
+### 5.3 Optimizer 2 Validation-Period Results (2020–2025)
 
 Under the selection criterion fixed in Section 5.2, **GMVP Top10** wins among 24 configurations (8 methods × 3 holding counts), ranking first on both the highest terminal NAV and the lowest maximum drawdown.
 
@@ -775,7 +777,7 @@ Four readings:
 
 ### 7.2 Factor IC Comparison (2020–2025)
 
-Factors are data fields computed every month; there is no “factor that belongs to one year”. What changes year by year is only which factors Optimizer 1 selects, their directions and their weights. IC is therefore computed continuously over the whole out-of-sample window (72 periods, IC indexed at t+1), with year shading marking the years in which each factor was selected.
+Factors are data fields computed every month; there is no “factor that belongs to one year”. What changes year by year is only which factors Optimizer 1 selects, their directions and their weights. IC is therefore computed continuously over the whole validation window (72 periods, IC indexed at t+1), with year shading marking the years in which each factor was selected.
 
 There are 20 factors in the union of selections; the top 8 by |ICIR|:
 
@@ -893,7 +895,7 @@ Note: ***, **, and * denote significance at 1%, 5%, and 10%; standard errors use
 | Monthly stock-rotation mechanism (month-end Top N reranking, equal weights) | Complete; baseline Top 10, S7 comparisons Top 10 / 50 / 100 |
 | Annual factor-rotation mechanism (5-year training window, 1-year roll) | Complete; see `results/rolling/` |
 | Optimizer 1: factor selection and weighting | Complete: strict gates + heuristic search + λ shrinkage; see `results/optimizer1/`. S7 is retained as a comparison |
-| S7 rolling out-of-sample validation | Complete; see `results/rolling_top/` |
+| S7 rolling validation-period check | Complete; see `results/rolling_top/` |
 | Optimizer 2: eight capital-weight allocation methods | Complete; see Section 5.3 and `results/optimizer2/` |
 | Return attribution | Complete: Optimizer 2 GMVP Top10 attribution in Section 7.1 and `results/attribution/` |
 | Fama-French three-factor comparison | Complete: independent 2×3 sorts within the tradable universe; see 8.2 and `results/ff3/` |
@@ -946,9 +948,9 @@ Configuration × holding-count comparison (full sample in-sample, cumulative ret
 
 The three sources of improvement are separable: **diversification** contributes the most (S0 turns positive merely by adding holdings), **long-side t weighting** is second (outperforming equal weight at every holding count), and **long-side gating** is third (a positive contribution at every holding count).
 
-### 11.3 S7 Rolling Out-of-Sample Validation (2020–2025)
+### 11.3 S7 Rolling Validation-Period Check (2020–2025)
 
-The S7 rules are integrated into the rolling framework (`baseline/rolling_top_weighted.py`): each year, only the preceding 5 years are used to determine directions, calculate long-side t-statistics, and set gates and weights. These remain fixed within the year, for 72 out-of-sample periods in total.
+The S7 rules are integrated into the rolling framework (`baseline/rolling_top_weighted.py`): each year, only the preceding 5 years are used to determine directions, calculate long-side t-statistics, and set gates and weights. These remain fixed within the year, for 72 validation periods in total.
 
 There are two completely independent dimensions here:
 
@@ -966,7 +968,7 @@ The following table therefore changes only the holding count N to test diversifi
 | CSI 300 (same period) | +15.64% | +2.45% | 0.13 | -39.92% | — |
 | CSI 500 (same period) | +38.82% | +5.68% | 0.27 | -36.96% | — |
 
-Out of sample, S7 Top 100 outperforms the benchmark (+50.10% vs CSI 300 +15.64%, Sharpe ratio 0.31 vs 0.13). The gate contracts the factor count as market conditions change: 20 factors in 2020 → 9 in 2022 → 7 in 2024 → 5 in 2025. The core factors retained consistently are `turnover_std_3m`, `Alpha20`, `Alpha34`, `amihud_3m`, and `Alpha4`, consistent with the strongest long-side factors in the full-sample diagnostics.
+In the validation period, S7 Top 100 outperforms the benchmark (+50.10% vs CSI 300 +15.64%, Sharpe ratio 0.31 vs 0.13). The gate contracts the factor count as market conditions change: 20 factors in 2020 → 9 in 2022 → 7 in 2024 → 5 in 2025. The core factors retained consistently are `turnover_std_3m`, `Alpha20`, `Alpha34`, `amihud_3m`, and `Alpha4`, consistent with the strongest long-side factors in the full-sample diagnostics.
 
 Two points must be stated explicitly:
 
@@ -975,7 +977,7 @@ Two points must be stated explicitly:
 
 ### 11.4 Interim Conclusions
 
-Without capacity and structural optimization, the excess returns of a pure price-volume long strategy come from untradable illiquid stocks. Within the tradable universe, **long-side gating + long-side t weighting + diversification (Top 100)** can outperform the CSI 300 out of sample, but the excess returns are concentrated in 2025 and drawdowns are deep during the small-cap crisis. Optimizer 1's full heuristic search and λ weight shrinkage, together with Optimizer 2's eight capital-allocation methods, are implemented later in Sections 4.3–4.7 and 5.3.
+Without capacity and structural optimization, the excess returns of a pure price-volume long strategy come from untradable illiquid stocks. Within the tradable universe, **long-side gating + long-side t weighting + diversification (Top 100)** can outperform the CSI 300 in the validation period, but the excess returns are concentrated in 2025 and drawdowns are deep during the small-cap crisis. Optimizer 1's full heuristic search and λ weight shrinkage, together with Optimizer 2's eight capital-allocation methods, are implemented later in Sections 4.3–4.7 and 5.3.
 
 ## 12. Conclusions for the Presentation
 
@@ -1026,7 +1028,7 @@ This section consolidates the final, reproducible results from the current code.
 
 ### 13.1 Motivation and Factor-Pool Re-screening
 
-The previous main configuration (38-factor pool → Top 10 GMVP) had an out-of-sample annualized return of 4.92%, Sharpe 0.149, maximum drawdown -38.17%, and an insignificant FF3 alpha. The 38-factor pool mixed many highly correlated momentum and reversal variants, so the composite signal double-counted the same effect and diluted weights. Following the supervisor's suggestion, the main pool now uses **only the 21 implemented WorldQuant Alpha101 factors**; the 12 Huatai factors and 5 extension factors leave the main pool.
+The previous main configuration (38-factor pool → Top 10 GMVP) had a validation-period annualized return of 4.92%, Sharpe 0.149, maximum drawdown -38.17%, and an insignificant FF3 alpha. The 38-factor pool mixed many highly correlated momentum and reversal variants, so the composite signal double-counted the same effect and diluted weights. Following the supervisor's suggestion, the main pool now uses **only the 21 implemented WorldQuant Alpha101 factors**; the 12 Huatai factors and 5 extension factors leave the main pool.
 
 The reason is overlap, not that Huatai factors are invalid (`results/rescreen/factor_corr.csv`, `high_corr_pairs.csv`, `factor_corr_heatmap.png`):
 
@@ -1227,7 +1229,7 @@ Screen: monthly RankIC over 2015-2025 after MAD winsorisation, industry demeanin
 
 ### 14.2 Optimizers on the new pool
 
-Optimizer 1 (`K_MIN=3, K_MAX=5, K_TARGET=4, |ICIR|>=0.5`) gives, out of sample, Top 50 EW +69.65% cumulative / 9.31% annualised / Sharpe 0.422 / max drawdown -43.86%; long-side t weights on the same subset give +99.58% / 12.34% / 0.566. Optimizer 2 over eight weighting schemes: Top 50 IVar is best at +77.27% / 10.12% / 0.500 / -38.33%, marginally better than the previous main configuration (+75.38% / 9.92% / 0.407 / -37.25%). A 24-month covariance GMVP Top 50 reaches +87.12% / Sharpe 0.575 / -37.24% but is window-sensitive and not the default.
+Optimizer 1 (`K_MIN=3, K_MAX=5, K_TARGET=4, |ICIR|>=0.5`) gives, in the validation period, Top 50 EW +69.65% cumulative / 9.31% annualised / Sharpe 0.422 / max drawdown -43.86%; long-side t weights on the same subset give +99.58% / 12.34% / 0.566. Optimizer 2 over eight weighting schemes: Top 50 IVar is best at +77.27% / 10.12% / 0.500 / -38.33%, marginally better than the previous main configuration (+75.38% / 9.92% / 0.407 / -37.25%). A 24-month covariance GMVP Top 50 reaches +87.12% / Sharpe 0.575 / -37.24% but is window-sensitive and not the default.
 
 ### 14.3 Rolling vs fixed factors
 
