@@ -38,8 +38,9 @@ TEXT = {
         "cum": "累计收益",
         "months": [f"{m}月" for m in range(1, 13)],
         "rows": [("沪深300", "沪深300"), ("中证500", "中证500"), ("固定因子(主策略)", "策略")],
-        "note": "注：主策略为固定K=4因子+IVar风险权重+Top100持仓，单边千二费率；"
-                "基准2020年1月无数据以-表示，年度累计按有数据月份复利计算。",
+        "note": "注：主策略为固定K=4因子+IVar风险权重+Top100持仓，单边千二费率。"
+                "2020-01-23为初始基准日，仅用于净值归一；首期收益截至2020-02-28并记在2月，"
+                "因此基准1月以-表示、策略为0.0%；2020年年度累计覆盖11个收益期。",
     },
     "en": {
         "title": "Backtest Performance: Jan 2020 - Dec 2025",
@@ -51,7 +52,8 @@ TEXT = {
                    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
         "rows": [("沪深300", "CSI 300"), ("中证500", "CSI 500"), ("固定因子(主策略)", "Strategy")],
         "note": "Strategy: fixed K=4 factors + IVar risk weighting + Top100, 0.2% one-way fee. "
-                "Benchmarks start in Feb 2020; annual figures compound available months only.",
+                "2020-01-23 is the initialization date; the first return ends on 2020-02-28 and is reported in February. "
+                "January is therefore '-' for benchmarks and 0.0% for the strategy; 2020 compounds 11 return periods.",
     },
 }
 

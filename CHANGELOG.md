@@ -22,6 +22,7 @@ The main strategy is now tracked live in a Xueqiu (Snowball) simulated portfolio
 
 - **Concurrent stock lookup**: the Xueqiu search endpoint takes about 20 seconds per call, so 30 serial requests took roughly 10 minutes; with 8 workers the full run takes about 57 seconds.
 - **Cookie excluded from version control**: it is read from the `XUEQIU_COOKIE` environment variable or a repository-root `.xueqiu_cookie` file, both of which are git-ignored.
+- **First-return-period clarification**: both READMEs, strategy documents and chart footnotes now state that 2020-01-23 is the initialization/NAV-normalization date, while the first actual return ends on 2020-02-28 and is reported in February. January's `-` for benchmarks and `0.0%` for the strategy are calculation conventions rather than missing market data; the 2020 annual figure covers 11 return periods, not a full calendar year.
 
 ### Current Results and Risk Disclosure
 

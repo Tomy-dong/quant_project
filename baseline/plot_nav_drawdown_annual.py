@@ -39,7 +39,8 @@ TEXT = {
         "metrics": ("累计收益 {cum:.2f}%    年化收益 {ann:.2f}%    年化波动 {vol:.2f}%\n"
                     "夏普比率 {sharpe:.3f}    最大回撤 {dd:.2f}%    "
                     "年化超额：沪深300 {e300:+.2f}pp / 中证500 {e500:+.2f}pp"),
-        "note": "注：月末数据、单边千二费率；相对净值大于1表示累计跑赢；年度超额为收益差（pp）。",
+        "note": "注：月末数据、单边千二费率；相对净值大于1表示累计跑赢；年度超额为收益差（pp）。"
+                "2020-01-23为初始基准日，首期收益截至2020-02-28；2020年年度收益覆盖11个收益期。",
     },
     "en": {
         "title": "Main Strategy Backtest: Jan 2020 – Dec 2025",
@@ -54,7 +55,8 @@ TEXT = {
         "metrics": ("Cumulative {cum:.2f}%    Annualized {ann:.2f}%    Volatility {vol:.2f}%\n"
                     "Sharpe {sharpe:.3f}    Max drawdown {dd:.2f}%    "
                     "Annualized excess: CSI 300 {e300:+.2f}pp / CSI 500 {e500:+.2f}pp"),
-        "note": "Month-end data, 0.2% one-way fee; relative NAV >1 means cumulative outperformance; annual excess is in pp.",
+        "note": "Month-end data, 0.2% one-way fee; relative NAV >1 means cumulative outperformance; annual excess is in pp. "
+                "2020-01-23 is the initialization date; the first return ends on 2020-02-28, so 2020 covers 11 return periods.",
     },
 }
 NAMES_EN = {STRATEGY: "Strategy", "沪深300": "CSI 300", "中证500": "CSI 500"}
