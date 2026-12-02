@@ -953,6 +953,7 @@ python scripts/07_gen_latest_holdings.py
 | --- | --- | --- |
 | `baseline/main_strategy_a.py` | **主线** | 5；当前最终主策略及核心对比总入口 |
 | `baseline/plot_monthly_returns_table.py` | 主线后分析 | 5 后；生成 2020–2025 月度收益表，以及相对双基准的 Beta、上下行捕获率和攻防定位指标 |
+| `baseline/plot_nav_drawdown_annual.py` | 主线后分析 | 5 后；生成净值、回撤、相对净值与年度收益/超额综合图及底数 CSV |
 | `baseline/factor_screen.py` | **主线** | 3；470 因子计算/加载、初筛和可选单因子回测 |
 | `baseline/factor_pool_source.py` | 主线模块 | 5.1；把 40 因子和可交易池接入主策略 |
 | `baseline/price_volume_baseline.py` | 主线依赖/历史入口 | 1、3、8.1；公共常量、月频、股票池、旧 38 因子与回测函数 |

@@ -48,6 +48,10 @@ Common backtest conventions: factors are selected on 2015–2019 and then frozen
 | CSI 300 | +15.64% | 2.49% | 18.37% | 0.135 | -39.92% | — | — |
 | CSI 500 | +38.82% | 5.70% | 20.69% | 0.275 | -36.96% | — | — |
 
+![Strategy NAV, drawdown, relative NAV and annual return/excess](results/main_strategy/nav_drawdown_annual_en.png)
+
+This dashboard covers the 2020–2025 validation period. The upper-left panel plots strategy and benchmark NAVs, with dashed relative-NAV lines (strategy NAV divided by benchmark NAV; above 1 means cumulative outperformance). The lower-left panel shows drawdowns for all three series. The right panels show annual returns and annual excess returns (strategy return minus benchmark return, in pp). All inputs are month-end returns with a 0.2% one-way fee. The underlying data are in `results/main_strategy/annual_returns_excess.csv`; reproduce with `baseline/plot_nav_drawdown_annual.py`. Negative-excess years remain visible: the strategy trailed CSI 300 in 2020 and 2024, and slightly trailed CSI 500 in 2020 and 2025, so it should not be described as outperforming every year.
+
 ![Combined NAV and drawdown panels for the Top-100 main strategy and Top-30 XGBoost appendix](results/main_strategy/main_vs_xgb_top30_en.png)
 
 > **How to read the panels:** the left column shows the **fixed K=4 + ICIR + IVar Top 100 main strategy**, CSI 300 and CSI 500 from the result table; the right column shows the **40-factor XGBoost + Top 30 appendix** under four stock-weighting methods. Both use the 2020–2025 validation window and a 0.002 one-way fee, but factor composition and holdings counts differ, so this is not a single-variable ablation of one model. See `nav_compare.png` and `drawdown.png` for the separate fixed/rolling control.
