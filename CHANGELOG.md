@@ -4,6 +4,67 @@
 
 This file records important strategy, code, result and documentation changes. Its organization is inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/): entries summarize substantive updates by date rather than duplicating the Git commit log.
 
+## 2026-12-02 | Xueqiu Paper-Trading Integration and First Tracking Day
+
+### Update Summary
+
+The main strategy is now tracked live in a Xueqiu (Snowball) simulated portfolio. A Xueqiu cube accepts at most 30 constituents and only integer percentage weights, while the main strategy holds 100 names at 1.2%–2.0% each, so a compression-and-push toolchain was added together with a sync script that pulls the cube's NAV, holdings and rebalance records back into the repository.
+
+### Added
+
+- **Rebalance push script** `scripts/08_push_xueqiu.py`: takes the 30 largest weights, rescales them to 100% and rounds with the largest-remainder method so every name is ≥1% and the total is exactly 100%. It only previews and writes a YAML file by default; the Xueqiu endpoint is called only with `--push`.
+- **Tracking sync script** `scripts/08b_fetch_xueqiu_nav.py`: fetches the daily NAV series (with CSI 300 as benchmark), the current holdings snapshot and the rebalance history into three CSVs under `results/xueqiu/`, merging incrementally by date and rebalance ID so reruns never duplicate rows.
+- **Target-weight file**: `results/xueqiu/xueqiu_target_2026-11-30.yaml`, usable as a manual entry list even without the API.
+
+### Changed
+
+- **Concurrent stock lookup**: the Xueqiu search endpoint takes about 20 seconds per call, so 30 serial requests took roughly 10 minutes; with 8 workers the full run takes about 57 seconds.
+- **Cookie excluded from version control**: it is read from the `XUEQIU_COOKIE` environment variable or a repository-root `.xueqiu_cookie` file, both of which are git-ignored.
+
+### Current Results and Risk Disclosure
+
+- Cube `ZH3692708` filled at the 2026-12-02 open with 30 names summing to 100%; its first-day NAV is **1.0025 (+0.25%)**.
+- This is a 30-name **proxy portfolio**. The 70 excluded names account for **50.52%** of the original weight, and integer rounding adds an L1 weight deviation of 6.45pp (0.21pp per name). Tracking error therefore exists and the cube NAV must not be treated as equivalent to the 100-name backtest.
+
+### Main Reproduction Entry Points
+
+```bash
+# Build target weights and push (preview only without --push)
+python scripts/08_push_xueqiu.py --cube ZH3692708
+python scripts/08_push_xueqiu.py --cube ZH3692708 --push
+
+# Sync cube NAV, holdings and rebalance records each trading day
+python scripts/08b_fetch_xueqiu_nav.py
+```
+
+## 2026-12-01 | Validation-Period Renaming, 2026 Pure Out-of-Sample Test and Data Pipeline
+
+### Update Summary
+
+The sample windows were redefined. Because the number of factors K, the holding count TopN, some penalty parameters and the 40-factor screen were all chosen on 2020–2025, that window is now called the **validation period** rather than out-of-sample. January–November 2026 was pre-registered as the only pure out-of-sample test, run after the rules were frozen, and reported as-is.
+
+### Added
+
+- **2026 data pipeline**: new scripts `04_download_incremental.py`, `04_download_tencent.py`, `05_append_wide.py`, `06_regen_factor_pool.py` and `07_gen_latest_holdings.py` covering incremental download, wide-table merge, factor-pool recomputation and month-end holdings generation for 2026.
+- **2026 month-end holdings**: `results/main_strategy/holdings_2026.xlsx` (monthly 2026) and `holdings_extended.xlsx` (2020–2026, used for regression checks).
+- **Pure out-of-sample results**: `results/main_strategy/oos_2026_metrics.csv` records return, risk, benchmarks, FF3 and turnover for the 10 periods of 2026.
+- **README structure**: adds an About section describing the project background and division of work, plus a TL;DR up front stating the honest core conclusions (no significant alpha, small-cap style β+, pre-registered 2026 test).
+
+### Changed
+
+- **Unified terminology**: the Chinese and English READMEs, `docs/strategy.md`, `docs/strategy.en.md` and the final report now call 2020–2025 the validation period and explain why the name changed.
+
+### Fixed
+
+- Fixed a hazard in the wide-table append script: the merge now appends incrementally on a date × stock key so that adding 2026 data can no longer wipe existing history. The 2015–2025 history was verified intact afterwards.
+
+### Current Results and Risk Disclosure
+
+- The 2026 pure out-of-sample window (2026-02-27 to 2026-11-30, 10 periods) returns **-11.23% cumulative**, **-13.32% annualized**, **-0.601 Sharpe** with a **-19.07%** maximum drawdown.
+- Over the same window CSI 300 returned **-12.58%** and CSI 500 **-21.48%**, so excess return is **+1.35pp** and **+10.25pp** respectively, while absolute return is negative.
+- FF3 alpha is **+5.12%** annualized but **p=0.368**, i.e. insignificant, with R²=0.960 — consistent with the validation-period conclusion of a β+ portfolio with no significant pure alpha.
+- With only 10 months of data the result is presented as a **preliminary check**, not as strong evidence of strategy validity.
+
 ## 2026-11-26 | Main-Strategy Finalization, Expanded Results and Documentation Sync
 
 ### Update Summary
