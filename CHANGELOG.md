@@ -82,6 +82,8 @@ The project has moved from an early 38-factor, concentrated-holding, annually re
 
 All figures use the 2020–2025 out-of-sample window and a 0.002 one-way fee. They illustrate strategy evolution; factor pools and portfolio rules differ across stages, so this is not a strict single-variable ablation. The current strategy's annualized excess return is **+8.75pp over CSI 300** and **+5.54pp over CSI 500**.
 
+> **Note (2026-12-01):** The "2020–2025 out-of-sample" wording reflects the view at the time. Because the factor count K, holding count TopN, some penalty parameters and the 40-factor screen all used this window, it is now uniformly called the **validation period**; see the [2026-12-01 entry](#2026-12-01--validation-period-renaming-2026-pure-out-of-sample-test-and-data-pipeline).
+
 ### Added
 
 - **Expanded factor library**: 470 vectorized candidates from Alpha191, Alpha158, Alpha101 and the Tsinghua price-volume library; 40 pass the |mean IC|≥0.05 and |ICIR|≥0.5 screen.
