@@ -160,13 +160,16 @@ def summarize(cube, nav):
         print("  暂无净值数据：组合刚建仓或仍在待成交，等成交后重新运行即可")
         return
     first, last = nav.iloc[0], nav.iloc[-1]
-    ret = last["净值"] / first["净值"] - 1
+    # 雪球净值从 1.0 起算，累计收益直接与 1.0 比较
+    cum = last["净值"] - 1.0
     print(f"  净值区间 {first['日期']} → {last['日期']}，共 {len(nav)} 个交易日")
-    print(f"  最新净值 {last['净值']:.4f}，区间收益 {ret:+.2%}")
-    if "基准净值" in nav and nav["基准净值"].notna().any():
+    print(f"  最新净值 {last['净值']:.4f}，建仓以来累计 {cum:+.2%}")
+    if len(nav) >= 2 and "基准净值" in nav and nav["基准净值"].notna().sum() >= 2:
         b = nav.dropna(subset=["基准净值"])
         bret = b.iloc[-1]["基准净值"] / b.iloc[0]["基准净值"] - 1
-        print(f"  沪深300 同期 {bret:+.2%}，超额 {ret - bret:+.2%}")
+        print(f"  沪深300 同期 {bret:+.2%}，超额 {cum - bret:+.2%}")
+    else:
+        print("  沪深300 同期与超额需要至少 2 个交易日，下一交易日起可算")
     peak = nav["净值"].cummax()
     print(f"  最大回撤 {(nav['净值'] / peak - 1).min():.2%}")
 
