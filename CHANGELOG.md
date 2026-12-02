@@ -15,6 +15,7 @@ The main strategy is now tracked live in a Xueqiu (Snowball) simulated portfolio
 - **Rebalance push script** `scripts/08_push_xueqiu.py`: takes the 30 largest weights, rescales them to 100% and rounds with the largest-remainder method so every name is ≥1% and the total is exactly 100%. It only previews and writes a YAML file by default; the Xueqiu endpoint is called only with `--push`.
 - **Tracking sync script** `scripts/08b_fetch_xueqiu_nav.py`: fetches the daily NAV series (with CSI 300 as benchmark), the current holdings snapshot and the rebalance history into three CSVs under `results/xueqiu/`, merging incrementally by date and rebalance ID so reruns never duplicate rows.
 - **Target-weight file**: `results/xueqiu/xueqiu_target_2026-11-30.yaml`, usable as a manual entry list even without the API.
+- **Monthly return table and style metrics**: adds `baseline/plot_monthly_returns_table.py`, which reads `monthly_pnl.csv` to produce Chinese/English monthly tables and `style_positioning.csv`. The current main strategy's monthly beta versus CSI 300/CSI 500 is 0.82/0.86, up capture is 85.6%/94.8%, and down capture is 54.0%/76.2%. Both READMEs and strategy documents now describe it as **relatively defensive β+ against the benchmarks, with material absolute risk**, rather than generically labelling it a high-beta offensive portfolio.
 
 ### Changed
 

@@ -24,6 +24,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "results" / "main_strategy" / "monthly_pnl.csv"
 OUT_CN = ROOT / "results" / "main_strategy" / "monthly_returns_table.png"
 OUT_EN = ROOT / "results" / "main_strategy" / "monthly_returns_table_en.png"
+OUT_STYLE = ROOT / "results" / "main_strategy" / "style_positioning.csv"
 
 plt.rcParams["font.sans-serif"] = ["Microsoft YaHei", "DejaVu Sans"]
 plt.rcParams["axes.unicode_minus"] = False
@@ -201,6 +202,37 @@ def render(df, lang, path):
     print(f"saved: {path}")
 
 
+def style_metrics(df):
+    """用共同月份估计基准 Beta 与条件收益捕获率。
+
+    上涨/下跌捕获率分别为基准上涨、下跌月份内，策略与基准条件年化收益之比。
+    """
+    rows = []
+    strategy = df["固定因子(主策略)"]
+    for benchmark in ["沪深300", "中证500"]:
+        valid = df[benchmark].notna()
+        bench = df.loc[valid, benchmark]
+        port = strategy.loc[valid]
+        up = bench > 0
+        down = bench < 0
+
+        def annualized(x):
+            return (1 + x).prod() ** (12 / len(x)) - 1
+
+        rows.append({
+            "benchmark": benchmark,
+            "observations": len(bench),
+            "up_months": int(up.sum()),
+            "down_months": int(down.sum()),
+            "beta": np.cov(port, bench, ddof=1)[0, 1] / np.var(bench, ddof=1),
+            "correlation": np.corrcoef(port, bench)[0, 1],
+            "up_capture": annualized(port[up]) / annualized(bench[up]),
+            "down_capture": annualized(port[down]) / annualized(bench[down]),
+            "down_month_win_rate": (port[down] > bench[down]).mean(),
+        })
+    return pd.DataFrame(rows)
+
+
 def main():
     df = pd.read_csv(DATA)
     render(df, "cn", OUT_CN)
@@ -214,6 +246,9 @@ def main():
     df2["month"] = df2["日期"].dt.month
     df2.to_csv(out, index=False)
     print(f"saved: {out}")
+
+    style_metrics(df).to_csv(OUT_STYLE, index=False, encoding="utf-8-sig")
+    print(f"saved: {OUT_STYLE}")
 
 
 if __name__ == "__main__":

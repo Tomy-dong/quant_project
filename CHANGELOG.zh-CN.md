@@ -15,6 +15,7 @@
 - **组合推送脚本** `scripts/08_push_xueqiu.py`：取当期权重最大的 30 只，按原始权重等比放大到 100% 后用最大余数法取整，保证每只 ≥1%、合计正好 100%；默认只预览并输出 YAML，加 `--push` 才调用雪球调仓接口。
 - **跟踪数据同步脚本** `scripts/08b_fetch_xueqiu_nav.py`：抓取每日净值（含沪深300 基准）、当前持仓快照与调仓记录，写入 `results/xueqiu/` 下三个 CSV；按日期与调仓 ID 增量合并，重复运行不会产生重复行。
 - **目标权重清单**：`results/xueqiu/xueqiu_target_2026-11-30.yaml`，即使不走接口也可以直接照单手工录入。
+- **月度收益表与攻防指标**：新增 `baseline/plot_monthly_returns_table.py`，直接读取 `monthly_pnl.csv` 生成中英文月度收益表，并输出 `style_positioning.csv`。当前主策略相对沪深300/中证500的月频 Beta 为 0.82/0.86，上涨捕获率为 85.6%/94.8%，下跌捕获率为 54.0%/76.2%；中英文 README 与策略文档据此明确其为**相对基准偏防守的 β+，但绝对风险仍不低**，不再笼统归为高 Beta 进攻策略。
 
 ### 调整（Changed）
 

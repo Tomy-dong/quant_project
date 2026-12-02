@@ -952,6 +952,7 @@ This is for reverse-checking "did any script go undocumented". Legend: **Main li
 | File | Category | Location & role in this doc |
 | --- | --- | --- |
 | `baseline/main_strategy_a.py` | **Main line** | 5; total entry for the current final main strategy and all core comparisons |
+| `baseline/plot_monthly_returns_table.py` | Main-line post-analysis | After 5; monthly return table plus beta, up/down capture and offensive/defensive metrics against both benchmarks |
 | `baseline/factor_screen.py` | **Main line** | 3; compute/load 470 factors, pre-screen, optional single-factor backtest |
 | `baseline/factor_pool_source.py` | Main-line module | 5.1; feeds the 40 factors and tradable universe into the main strategy |
 | `baseline/price_volume_baseline.py` | Main-line dep / historical entry | 1, 3, 8.1; shared constants, monthly resampling, universe, legacy 38 factors and backtest functions |

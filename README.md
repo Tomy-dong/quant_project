@@ -54,6 +54,21 @@ Common backtest conventions: factors are selected on 2015–2019 and then frozen
 
 The fixed factor set beats annual rolling reselection on return, Sharpe and drawdown, suggesting that frequent reselection tends to chase decayed signals. The main strategy beats both benchmarks with a smaller drawdown, but **does not reach the 15% annualized-return target**.
 
+### Offensive/Defensive Profile: Relatively Defensive β+
+
+β+ describes the source of return, not whether a portfolio is offensive or defensive. Using the 71 shared months from February 2020 through December 2025 (beta is estimated from monthly returns against each benchmark, not the FF3 MKT loading):
+
+| Metric | vs CSI 300 | vs CSI 500 |
+| --- | ---: | ---: |
+| Monthly-return beta | 0.82 | 0.86 |
+| Up capture | 85.6% | 94.8% |
+| Down capture | 54.0% | 76.2% |
+| Win rate in benchmark down months | 73.0% | 66.7% |
+
+The strategy captures roughly 86%–95% of benchmark upside but only 54%–76% of downside, with a much shallower maximum drawdown. Its relative performance therefore comes mainly from **losing less in falling markets rather than amplifying rising markets**.
+
+This is only defensive relative to the benchmarks, not low risk in absolute terms. The strategy remains fully invested, annualized volatility is still 20.71%, and small-cap liquidity tail risk remains: it lost 16.7% in January 2024 versus 6.3% for CSI 300. The accurate description is **“relatively defensive against the benchmarks, with material absolute risk”**, not capital-protected or absolutely defensive. Reproduce with `baseline/plot_monthly_returns_table.py`; metrics are saved in `results/main_strategy/style_positioning.csv`.
+
 ### The Four Selected Factors
 
 The candidate pool contains 470 factors from Alpha191, Alpha158, Alpha101 and the Tsinghua price-volume library. The full-sample screen requires |mean IC|≥0.05 and |ICIR|≥0.5, leaving 40 factors. Optimizer 1 then uses training-window gates, collinearity constraints and the K sensitivity test to select four. The table reports raw validation-period RankIC; negative-IC factors are sign-reversed during composition, so a negative value does not make them unusable.

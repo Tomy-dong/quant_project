@@ -985,7 +985,7 @@ This section consolidates the final, reproducible results from the current code.
 
 > Convention note: this English document preserves the historical chain (Top 10 → Top 30 revision → pool expansion). The **current main configuration (2026-11 Plan A)** is fixed K=4 + IVar + Top 100, with 2020–2025 results annualized 11.24%, Sharpe 0.543, max drawdown -26.43%, excess +8.75% vs CSI 300 and +5.54% vs CSI 500, FF3 alpha -0.10% (p=0.967). The tables below are kept as the evolution record.
 
-### 12.1 Main Results (Out of Sample, 2020–2025)
+### 12.1 Historical Main Results (2020–2025 Validation Period)
 
 | Portfolio | Cumulative | Annualized | Annualized vol | Sharpe | Max drawdown | FF3 alpha (annualized) | R² |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -994,6 +994,22 @@ This section consolidates the final, reproducible results from the current code.
 | S7 Top 100 | +50.10% | 7.08% | 22.75% | 0.311 | -40.53% | -1.80% | 0.906 |
 | CSI 300 | +15.64% | 2.45% | 18.37% | 0.133 | -39.92% | -3.74% | 0.960 |
 | CSI 500 | +38.82% | 5.68% | 20.69% | 0.275 | -36.96% | -1.21% | 0.918 |
+
+#### 12.1.1 Offensive/Defensive Profile of the Current Main Strategy
+
+β+ describes the source of return, not whether a portfolio is offensive or defensive. Using the 71 shared months from February 2020 through December 2025, the current fixed-K=4, IVar, Top-100 strategy is a **relatively defensive β+ portfolio against its benchmarks**:
+
+| Metric | vs CSI 300 | vs CSI 500 |
+| --- | ---: | ---: |
+| Monthly-return beta | 0.82 | 0.86 |
+| Correlation | 0.72 | 0.85 |
+| Up capture | 85.6% | 94.8% |
+| Down capture | 54.0% | 76.2% |
+| Win rate in benchmark down months | 73.0% | 66.7% |
+
+Beta here is a simple regression of monthly strategy returns on each benchmark, not the FF3 MKT loading. Up/down capture is the ratio of annualized strategy to benchmark returns within the benchmark's up/down months. The strategy captures about 86%–95% of benchmark upside but only 54%–76% of downside. Its maximum drawdown of -26.43% is also shallower than CSI 300's -39.92% and CSI 500's -36.96%. Its relative performance therefore comes mainly from **losing less in falling markets rather than amplifying rising markets**.
+
+This does not make it a low-risk defensive product: it remains fully invested, annualized volatility is 20.71%, and it lost 16.7% in January 2024 versus 6.3% for CSI 300, demonstrating small-cap liquidity tail risk. The accurate conclusion is **relatively defensive against the benchmarks, with material absolute risk**. Metrics are computed from `monthly_pnl.csv` by `baseline/plot_monthly_returns_table.py` and saved in `results/main_strategy/style_positioning.csv`.
 
 ### 12.2 Key Conclusions
 
