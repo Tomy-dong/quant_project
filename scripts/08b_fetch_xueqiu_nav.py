@@ -76,11 +76,23 @@ def default_cube():
     raise SystemExit("没有找到组合代码，请用 --cube 指定")
 
 
-def merge_csv(path, new, keys, sort_by):
-    """按主键与旧文件合并，新数据覆盖同名行，避免重复追加。"""
+def merge_csv(path, new, keys, sort_by, freeze_success=False):
+    """按主键与旧文件合并，新数据覆盖同名行，避免重复追加。
+
+    freeze_success=True 时，已成功成交的持仓快照视为终态不再改写：
+    雪球对最近一次调仓返回的是实时权重，重复抓取会把历史快照改成当天的
+    漂移权重，导致历史被悄悄重写。pending 行仍可被 success 行覆盖，
+    以便记录成交后的真实权重。
+    """
     if path.exists() and not new.empty:
         old = pd.read_csv(path, dtype={"股票代码": str})
-        new = pd.concat([old, new], ignore_index=True)
+        if freeze_success and "状态" in old.columns:
+            done = set(map(tuple, old.loc[old["状态"] == "success", keys]
+                           .astype(str).values))
+            fresh = [tuple(map(str, r)) not in done for r in new[keys].values]
+            new = pd.concat([old, new[fresh]], ignore_index=True)
+        else:
+            new = pd.concat([old, new], ignore_index=True)
     if new.empty:
         return new
     return (new.drop_duplicates(subset=keys, keep="last")
@@ -191,7 +203,8 @@ def main():
 
     holdings, rb = fetch_holdings(cube, cookie)
     hold_path = OUT_DIR / f"holdings_{cube}.csv"
-    holdings = merge_csv(hold_path, holdings, ["日期", "股票代码"], ["日期", "权重(%)"])
+    holdings = merge_csv(hold_path, holdings, ["日期", "股票代码"], ["日期", "权重(%)"],
+                         freeze_success=True)
     if not holdings.empty:
         holdings.to_csv(hold_path, index=False, encoding="utf-8-sig")
         day = holdings["日期"].max()
