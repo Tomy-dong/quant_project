@@ -26,3 +26,6 @@ docs/*.build.html
 # 雪球 Cookie 与 Excel 临时锁文件
 .xueqiu_cookie
 ~$*
+
+# 仅本地留存的答辩口径笔记，不入库
+docs/答辩口径速查.md
