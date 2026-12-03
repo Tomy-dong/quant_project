@@ -4,6 +4,13 @@
 
 This file records important strategy, code, result and documentation changes. Its organization is inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/): entries summarize substantive updates by date rather than duplicating the Git commit log.
 
+## 2026-12-03 | Tracking Conventions Fixed and Settled Snapshots Frozen
+
+### Fixed
+
+- **Benchmark starting point aligned**: cube NAV starts from 1.0 at the inception open, but the previous implementation used the first day's close as the benchmark base, so the strategy counted one extra day while the benchmark counted one fewer, systematically inflating excess. The base is now the **close of the trading day before inception**, persisted in a new `基准起始净值` column of `nav_{cube}.csv`. Under the corrected convention the 12-03 figure is **+1.48%** excess (CSI 300 -0.55%), not the earlier +1.33%.
+- **Settled holdings snapshots frozen**: Xueqiu returns live weights for the most recent rebalancing record, so repeated fetches rewrote already-executed snapshots with drifted weights (e.g. 4.00% becoming 3.97%). Rows marked `success` are no longer modified; only `pending` rows may be replaced once executed.
+
 ## 2026-12-02 | Xueqiu Paper-Trading Integration and First Tracking Day
 
 ### Update Summary

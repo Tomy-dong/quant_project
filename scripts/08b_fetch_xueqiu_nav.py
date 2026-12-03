@@ -99,6 +99,31 @@ def merge_csv(path, new, keys, sort_by, freeze_success=False):
             .sort_values(sort_by).reset_index(drop=True))
 
 
+def fetch_bench_prev_close(cookie, date_str):
+    """取 date_str 之前最近一个交易日的沪深300收盘价。
+
+    nav_daily 只返回与组合净值对齐的基准点，建仓前一天的收盘拿不到，
+    需要走 K 线接口补齐，否则策略多算一天、基准少算一天。
+    """
+    # count 为负数表示取 begin 之前的若干根日线，begin 设为建仓日次日即可覆盖建仓前收盘
+    begin = int((pd.Timestamp(date_str) + pd.Timedelta(days=1)).timestamp() * 1000)
+    url = ("https://stock.xueqiu.com/v5/stock/chart/kline.json?"
+           + urllib.parse.urlencode({"symbol": BENCH, "begin": begin, "period": "day",
+                                     "type": "before", "count": -10, "indicator": "kline"}))
+    data = get_json(url, cookie, f"https://xueqiu.com/P/{BENCH}")
+    block = data.get("data") or {}
+    cols, items = block.get("column") or [], block.get("item") or []
+    if "close" not in cols:
+        return None
+    idx = cols.index("close")
+    closes = {}
+    for row in items:
+        day = pd.Timestamp(row[0], unit="ms", tz="Asia/Shanghai").strftime("%Y-%m-%d")
+        closes[day] = float(row[idx])
+    prior = {k: v for k, v in closes.items() if k < date_str}
+    return prior[max(prior)] if prior else None
+
+
 def fetch_nav(cube, cookie):
     url = ("https://xueqiu.com/cubes/nav_daily/all.json?"
            + urllib.parse.urlencode({"cube_symbol": cube, "page": 1, "size": 2000}))
@@ -122,8 +147,18 @@ def fetch_nav(cube, cookie):
     bench = pd.DataFrame(rows(BENCH))
     if df.empty:
         return df, bench
+    df = df.sort_values("日期").reset_index(drop=True)
     if not bench.empty:
+        bench = bench.sort_values("日期").reset_index(drop=True)
         df = df.merge(bench.rename(columns={"净值": "基准净值"}), on="日期", how="left")
+        # 组合净值从 1.0 起算，对应建仓日开盘；基准必须取建仓前最后一个交易日的收盘，
+        # 否则策略多算一天、基准少算一天，超额会被系统性抬高。
+        before = bench[bench["日期"] < df["日期"].iloc[0]]
+        if not before.empty:
+            df["基准起始净值"] = before["净值"].iloc[-1]
+        else:
+            prev = fetch_bench_prev_close(cookie, df["日期"].iloc[0])
+            df["基准起始净值"] = prev if prev is not None else pd.NA
     return df, bench
 
 
@@ -176,12 +211,19 @@ def summarize(cube, nav):
     cum = last["净值"] - 1.0
     print(f"  净值区间 {first['日期']} → {last['日期']}，共 {len(nav)} 个交易日")
     print(f"  最新净值 {last['净值']:.4f}，建仓以来累计 {cum:+.2%}")
-    if len(nav) >= 2 and "基准净值" in nav and nav["基准净值"].notna().sum() >= 2:
-        b = nav.dropna(subset=["基准净值"])
+    b = nav.dropna(subset=["基准净值"]) if "基准净值" in nav else nav.iloc[0:0]
+    base = (pd.to_numeric(nav["基准起始净值"], errors="coerce").dropna()
+            if "基准起始净值" in nav else pd.Series(dtype=float))
+    if not b.empty and not base.empty:
+        bret = b.iloc[-1]["基准净值"] / base.iloc[0] - 1
+        print(f"  沪深300 同期 {bret:+.2%}（起点为建仓前一交易日收盘 {base.iloc[0]:.2f}），"
+              f"超额 {cum - bret:+.2%}")
+    elif len(b) >= 2:
         bret = b.iloc[-1]["基准净值"] / b.iloc[0]["基准净值"] - 1
-        print(f"  沪深300 同期 {bret:+.2%}，超额 {cum - bret:+.2%}")
+        print(f"  沪深300 同期 {bret:+.2%}，超额 {cum - bret:+.2%}"
+              f"（缺少建仓前收盘价，基准按首日收盘起算，含一天误差）")
     else:
-        print("  沪深300 同期与超额需要至少 2 个交易日，下一交易日起可算")
+        print("  沪深300 同期与超额暂不可算：需至少一个可用基准收盘价")
     peak = nav["净值"].cummax()
     print(f"  最大回撤 {(nav['净值'] / peak - 1).min():.2%}")
 
