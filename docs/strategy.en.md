@@ -11,7 +11,7 @@ The two branches differ only in portfolio construction and hedging, not in their
 
 The repository currently implements the active-management branch's data pipeline, factor tests, single-factor baseline, rolling multi-factor model (annual factor rotation + monthly stock rotation), Optimizer 1's full heuristic screening with λ weight shrinkage, and Optimizer 2's eight capital-allocation methods. The market-neutral branch was evaluated but not adopted as the main strategy: hedging removes only about 16% of the variance, and a 4% annual basis consumes the remaining return (see 12.2).
 
-> **2026-11 main strategy (Plan A): 470 factors → 40 after screening → Optimizer 1 (|ICIR|≥0.5, K=4 best) → fixed factor set → Optimizer 2 IVar → Top 100.** Validation period 2020–2025: cumulative +89.46%, annualized **11.24%**, Sharpe **0.543**, max drawdown **-26.43%** (vs CSI 300 -39.9% / CSI 500 -37.0%), excess +8.75% vs CSI 300 and +5.54% vs CSI 500; FF3 alpha -0.10% (p=0.967, not significant, R²=0.916), so returns are explained mostly by market/size style. Drawdown control and benchmark beating are met, but neither the 15% annualized target nor a significant alpha is. The factor-count sweep shows K=4 is best and K>10 is worse; a 40-factor XGBoost model reaches 11.61% but violates the ≤10-factor constraint, so it is kept as an appendix (Section 15 of the Chinese document). Factor-count and holdings-count sensitivity is documented in Section 12.4. This English document keeps the historical record below.
+> **2026-11 main strategy (Plan A): 470 factors → 40 after screening → Optimizer 1 (|ICIR|≥0.5, K=4 best) → fixed factor set → Optimizer 2 IVar → Top 100.** Validation period 2020–2025: cumulative +89.46%, annualized **11.24%**, Sharpe **0.543**, max drawdown **-26.43%** (vs CSI 300 -39.9% / CSI 500 -37.0%), excess +8.75% vs CSI 300 and +5.54% vs CSI 500; FF3 alpha -0.10% (p=0.967, not significant, R²=0.916), so returns are explained mostly by market/size style. Drawdown control and benchmark beating are met, but neither the 15% annualized target nor a significant alpha is. The factor-count sweep shows K=4 is best and K>10 is worse; a 40-factor XGBoost model reaches 11.61% but violates the ≤10-factor constraint, so it is kept as an appendix (Section 15 of the Chinese document). Factor-count and holdings-count sensitivity is documented in Section 12.3. This English document keeps the historical record below.
 
 The strategy factors use only back-adjusted OHLCV, turnover rates, and trading value; the FF3 comparison additionally uses PB and total market cap, but only for performance attribution and never for stock selection. Factors can therefore be recomputed at each month-end using market data known at that time, with no look-ahead problem caused by financial-report disclosure lags.
 
@@ -28,7 +28,7 @@ Core settings:
 | Benchmark | CSI 300 (sh.000300, primary); CSI 500 (sh.000905, comparison) |
 | Transaction cost | 0.002 one-way |
 | Position direction | Long-only |
-| Number of holdings per period | Main configuration: 100 stocks (2026-11 Plan A, see Section 12.4); historical comparisons: Top 10 / 30 / 50 |
+| Number of holdings per period | Main configuration: 100 stocks (2026-11 Plan A, see Section 12.3); historical comparisons: Top 10 / 30 / 50 |
 
 > **Terminology:** 2020–2025 is called the **validation period** in this document, not an out-of-sample window. The factor count K, the holdings count TopN, several penalty parameters and the initial 40-factor screen all used this period, so it participated in model selection. The only untouched data is the pre-registered 2026 test in the repository README.
 
@@ -747,7 +747,7 @@ The mean and cumulative value of each component are aggregated over the full sam
 | Factors total | +63.14% | 67.6% | — |
 | Residual | -39.01% | -41.7% | -0.58 |
 
-Main positive contributors: Alpha12 +19.80% (t=3.87), Alpha20 +12.49% (t=1.54), Alpha13 +11.07% (t=6.60), wgt_return_1m +10.60% (t=2.87), volatility_6m +7.62% (t=0.95), return_1m +6.09% (t=1.73), wgt_return_6m +4.00% (t=2.25). Main negative contributors: Alpha26 -6.73% (t=-3.16), Alpha16 -5.68% (t=-1.32), Alpha23 -4.09% (t=-1.22), Alpha35 -3.27% (t=-2.00).
+Main positive contributors: Alpha12 +19.80% (t=3.87), Alpha20 +12.39% (t=1.54), Alpha13 +11.07% (t=6.60), wgt_return_1m +10.60% (t=2.87), volatility_6m +7.62% (t=0.95), return_1m +6.09% (t=1.73), wgt_return_6m +4.00% (t=2.25). Main negative contributors: Alpha26 -6.73% (t=-3.16), Alpha16 -5.68% (t=-1.32), Alpha23 -4.09% (t=-1.22), Alpha35 -3.27% (t=-2.00).
 
 Interpretation:
 
@@ -871,7 +871,7 @@ Note: ***, **, and * denote significance at 1%, 5%, and 10%; standard errors use
 1. **No significant alpha**. The annualized alphas of the three strategy portfolios are -0.61%, -3.00%, and -1.80%, with |t| below 1; after removing market, size, and value exposures, the remaining return is indistinguishable from zero.
 2. **Returns come mainly from market beta and size exposure**. GMVP Top 10 has MKT 0.913 and SMB 0.532, with HML only 0.029; Top 100 portfolios have MKT 1.09–1.20 and SMB around 0.55. The long-only price-volume portfolio is essentially a “high-beta + small-cap” portfolio, with negligible value exposure.
 3. **Concentration determines R²**. Top 100 portfolios have R² of 0.89–0.91, so style explains almost all return variation; GMVP Top 10 has R² of only 0.298, leaving about 70% as idiosyncratic risk. Top 10 has more upside elasticity, but single-stock events and style switches directly amplify drawdowns.
-4. **CSI 300's negative alpha is mechanical**. MKT is value-weighted across the tradable universe and therefore tilts small; CSI 300 has SMB exposure of -0.279 and thus a significant -3.74% alpha against this MKT. Alpha therefore depends on the market-factor definition; in the presentation, “excess return over CSI 300” and “FF3 style-adjusted alpha” should be stated separately.
+4. **CSI 300's negative alpha is mechanical**. MKT is value-weighted across the tradable universe and therefore tilts small; CSI 300 has SMB exposure of -0.279 and thus a significant -3.74% alpha against this MKT. Alpha therefore depends on the market-factor definition; the report should state “excess return over CSI 300” and “FF3 style-adjusted alpha” separately.
 5. **Consistent with the long-short diagnostics in 11.2**. Factor alpha is concentrated on the short leg; a long-only portfolio captures mainly market and small-cap style, not style-independent selection alpha. S7 Top 100's +50.10% is a real return, but its FF3 alpha is -1.80%: most of it is not alpha.
 
 ## 9. Data Conventions and Known Limitations
@@ -979,9 +979,9 @@ Two points must be stated explicitly:
 
 Without capacity and structural optimization, the excess returns of a pure price-volume long strategy come from untradable illiquid stocks. Within the tradable universe, **long-side gating + long-side t weighting + diversification (Top 100)** can outperform the CSI 300 in the validation period, but the excess returns are concentrated in 2025 and drawdowns are deep during the small-cap crisis. Optimizer 1's full heuristic search and λ weight shrinkage, together with Optimizer 2's eight capital-allocation methods, are implemented later in Sections 4.3–4.7 and 5.3.
 
-## 12. Conclusions for the Presentation
+## 12. Key Conclusions
 
-This section consolidates the final, reproducible results from the current code. All figures follow the latest CSVs under `results/ff3/`, `results/optimizer2/`, and `results/rolling_top/`, and can be cited directly in the final report and presentation.
+This section consolidates the final, reproducible results from the current code. All figures follow the latest CSVs under `results/ff3/`, `results/optimizer2/`, and `results/rolling_top/`, and can be cited directly in the final report.
 
 > Convention note: this English document preserves the historical chain (Top 10 → Top 30 revision → pool expansion). The **current main configuration (2026-11 Plan A)** is fixed K=4 + IVar + Top 100, with 2020–2025 results annualized 11.24%, Sharpe 0.543, max drawdown -26.43%, excess +8.75% vs CSI 300 and +5.54% vs CSI 500, FF3 alpha -0.10% (p=0.967). The tables below are kept as the evolution record.
 
@@ -1028,23 +1028,6 @@ This does not make it a low-risk defensive product: it remains fully invested, a
 7. **GMVP is highly sensitive to the covariance window.** Cumulative returns are +0.35% (24 months), +33.00% (36 months), and +58.40% (60 months), a spread of about 58 pp. The 24-month window is noise-dominated due to insufficient samples; 36 months is an ex-ante choice, not an optimized result. This sensitivity should be stated explicitly rather than presenting +33.01% as the only credible number.
 8. **There is no globally optimal weighting method.** Within Top 10, GMVP is best (+33.00% vs equal weight -8.16%; max drawdown -38.17% vs -49.57%). Across all 24 combinations (8 methods × 3 holding counts), Top 100 IVar has the highest cumulative return (+47.64%). The “best” method depends on holding count and risk objective; the value of risk-based allocation rises with concentration.
 9. **Data limitations must be disclosed**: survivorship bias (delisted stocks cannot be restored), benchmark excludes dividends, industry classification is a current snapshot, and share capital is a quarterly snapshot.
-
-### 12.3 Suggested Presentation Structure
-
-| Slide | Content | Key chart / number |
-| --- | --- | --- |
-| 1 | Research question and data | 5,368 stocks, 2015–2025, about 3,783 tradable at month-end |
-| 2 | Factor system and preprocessing | 38 price-volume factors, MAD → industry neutralization → Z-score |
-| 3 | Factor tests | IC/ICIR, 5-group long-short, median long-short annualized 7.6% |
-| 4 | Baseline and the capacity trap | +91.13% → -28.62%, capacity 2×2 control |
-| 5 | Optimizer 1: factor selection | Strict gates + heuristic search + λ shrinkage |
-| 6 | Optimizer 2: eight weighting methods | GMVP Top 10 +33.01%, drawdown -38.17% |
-| 7 | Main strategy NAV and annual returns | NAV/drawdown chart, 2024 micro-cap crisis, 2025 concentration |
-| 8 | Return attribution | Intercept, factor contributions, residual |
-| 9 | FF3 regression | Insignificant alpha, MKT/SMB dominance, R² 0.30 vs 0.91 |
-| 10 | Fee and capacity sensitivity | One-way 0.2%, turnover about 11×, capacity pre-screen |
-| 11 | Limitations and improvements | Short-leg alpha, Top10 idiosyncratic risk, data limitations |
-| 12 | Conclusion | Style return ≠ alpha; diversify before concentrating |
 
 ## 13. 2026-11 Revision: WorldQuant-Only Pool, Top 30, and the Seven-Sins Audit
 
@@ -1174,7 +1157,7 @@ Points that need explicit explanation:
 
 1. Re-screening clearly improves return and risk-adjusted performance: annualized 4.92% → 9.92%, Sharpe 0.149 → 0.407, cumulative +33.01% → +75.38%;
 2. Drawdown improves only from -38.17% to -37.25% and is **not fundamentally solved**. Lower drawdown requires index-futures hedging or volatility targeting, not more factor tuning; a volatility-target overlay was tested (`results/audit/vol_target_overlay.csv`) and cuts drawdown to -31.64% at a 15% target, but return and Sharpe fall as well, so it is not adopted;
-3. Dependence on a few months, negative 2022–2023, insignificant multiple-testing results, and survivorship bias must all be stated proactively in the report and presentation;
+3. Dependence on a few months, negative 2022–2023, insignificant multiple-testing results, and survivorship bias must all be stated proactively in the report;
 4. The FF3 regression has not been rerun for the new main configuration; the alpha conclusions in Section 8 and 12.1 still refer to the old Top 10 configuration and must be rerun before external citation.
 
 ### 13.6 Multi-Method Drawdown Tests (Chapter 9)

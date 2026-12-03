@@ -17,7 +17,7 @@ The strategy uses price-volume factors as its alpha source and runs a **long-onl
 
 This repository implements the data pipeline, factor tests, single-factor baseline, fixed/rolling multi-factor models, Optimizer 1's heuristic screening with λ shrinkage, and Optimizer 2's eight capital-allocation methods.
 
-> **2026-11 main strategy (Plan A):** 470 factors → screened to 40 → Optimizer 1 (|ICIR|≥0.5, K=4 best) → fixed factor set → Optimizer 2 IVar → Top 100. FF3 R²=0.916 confirms the return is essentially market/size style, and the 15% annualized target is not met. The factor-count sweep shows K=4 is best and K>10 worse; relaxing the "≤10 factors" constraint to a 40-factor XGBoost reaches 11.61% with deeper drawdown (Appendix, Section 15). K/TopN sensitivity is in [docs/strategy.md 12.4](docs/strategy.md); holdings are in `results/main_strategy/holdings_main.xlsx` (no weight heatmap).
+> **2026-11 main strategy (Plan A):** 470 factors → screened to 40 → Optimizer 1 (|ICIR|≥0.5, K=4 best) → fixed factor set → Optimizer 2 IVar → Top 100. FF3 R²=0.916 confirms the return is essentially market/size style, and the 15% annualized target is not met. The factor-count sweep shows K=4 is best and K>10 worse; relaxing the "≤10 factors" constraint to a 40-factor XGBoost reaches 11.61% with deeper drawdown (Appendix, Section 15). K/TopN sensitivity is in [docs/strategy.md 12.3](docs/strategy.md); holdings are in `results/main_strategy/holdings_main.xlsx` (no weight heatmap).
 
 ## Contents
 
